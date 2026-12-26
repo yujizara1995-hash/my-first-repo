@@ -1,6 +1,6 @@
 # my-first-repo
 
-iPhone だけで、RunPod の GPU を使って画像を作る仕組みです。
+iPhone だけで、RunPod の GPU と ComfyUI（モデル: RealVisXL V5.0）で、実写風の大人の女性の画像を4枚作る仕組みです。
 
 ## 準備（最初の1回）
 Settings → Secrets and variables → Actions → New repository secret

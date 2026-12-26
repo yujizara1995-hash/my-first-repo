@@ -8,7 +8,8 @@ NAME = "imggen-" + os.environ.get("GITHUB_RUN_ID", "local")
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"
 GPUS = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 3090",
         "NVIDIA RTX A5000", "NVIDIA RTX A4500"]
-WAIT_SECONDS = 25 * 60
+WAIT_SECONDS = 30 * 60
+COUNT = 4
 
 
 def request(url, method="GET", body=None, auth=False):
@@ -42,18 +43,16 @@ def cleanup(prefix):
 def create_pod(token):
     code = base64.b64encode(pathlib.Path(__file__).with_name("worker.py").read_bytes()).decode()
     start = (
-        # 保険: 何があっても30分後に Pod が自分を削除する
-        "(sleep 1800; runpodctl pod delete $RUNPOD_POD_ID || runpodctl remove pod $RUNPOD_POD_ID) & "
+        # 保険: 何があっても40分後に Pod が自分を削除する
+        "(sleep 2400; runpodctl pod delete $RUNPOD_POD_ID || runpodctl remove pod $RUNPOD_POD_ID) & "
         "echo $WORKER | base64 -d > /tmp/worker.py; "
-        "python3 -m pip install --break-system-packages diffusers transformers accelerate safetensors; "
         "python3 /tmp/worker.py; sleep infinity"
     )
     env = {"TOKEN": token, "WORKER": code,
            "PROMPT": os.environ["PROMPT"],
-           "NEGATIVE": os.environ.get("NEGATIVE", ""),
-           "COUNT": os.environ.get("COUNT", "1")}
+           "NEGATIVE": os.environ.get("NEGATIVE", "")}
     for gpu in GPUS:
-        body = {"name": NAME, "image": IMAGE, "cloud": "SECURE", "disk": 40,
+        body = {"name": NAME, "image": IMAGE, "cloud": "SECURE", "disk": 50,
                 "gpu": {"id": gpu, "count": 1, "minCudaVersion": "12.8"},
                 "ports": ["8000/http"], "env": env, "cmd": ["bash", "-c", start]}
         try:
@@ -91,7 +90,7 @@ def main():
             sys.exit("時間切れです。")
         out = pathlib.Path("images")
         out.mkdir(exist_ok=True)
-        for i in range(1, int(os.environ.get("COUNT", "1")) + 1):
+        for i in range(1, COUNT + 1):
             (out / f"image{i}.png").write_bytes(request(f"{base}/image{i}.png"))
         print("画像を保存しました。")
     finally:

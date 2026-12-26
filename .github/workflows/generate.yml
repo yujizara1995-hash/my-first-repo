@@ -5,16 +5,11 @@ on:
       prompt:
         description: "作りたい画像（英語）"
         required: true
-        default: "a cute shiba inu wearing a red scarf, snowy Japanese garden, photorealistic"
+        default: "photorealistic portrait of a beautiful Japanese woman in her mid 20s, long black hair, elegant white knit sweater, cafe by the window, soft natural light, 85mm lens, detailed skin"
       negative:
         description: "入れたくないもの（英語）"
         required: false
-        default: "low quality, blurry"
-      count:
-        description: "枚数"
-        type: choice
-        options: ["1", "2", "4"]
-        default: "1"
+        default: "low quality, blurry, deformed hands, extra fingers, cartoon, anime"
 permissions:
   contents: read
 concurrency:
@@ -22,7 +17,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
     steps:
@@ -31,7 +26,6 @@ jobs:
         env:
           PROMPT: ${{ inputs.prompt }}
           NEGATIVE: ${{ inputs.negative }}
-          COUNT: ${{ inputs.count }}
       - name: Pod の消し忘れ確認
         if: always()
         run: python3 -u run.py cleanup
@@ -39,4 +33,5 @@ jobs:
         with:
           name: images
           path: images/
+          if-no-files-found: error
           retention-days: 7
