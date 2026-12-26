@@ -1,0 +1,14 @@
+name: 緊急停止（Podを全部削除）
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u run.py cleanup-all
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}

@@ -1,0 +1,42 @@
+name: 画像を作る
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "作りたい画像（英語）"
+        required: true
+        default: "a cute shiba inu wearing a red scarf, snowy Japanese garden, photorealistic"
+      negative:
+        description: "入れたくないもの（英語）"
+        required: false
+        default: "low quality, blurry"
+      count:
+        description: "枚数"
+        type: choice
+        options: ["1", "2", "4"]
+        default: "1"
+permissions:
+  contents: read
+concurrency:
+  group: imggen
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u run.py
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          NEGATIVE: ${{ inputs.negative }}
+          COUNT: ${{ inputs.count }}
+      - name: Pod の消し忘れ確認
+        if: always()
+        run: python3 -u run.py cleanup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images
+          path: images/
+          retention-days: 7
